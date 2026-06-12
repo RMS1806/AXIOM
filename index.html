@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXIOM — The Universe That Runs On Your Mistakes</title>
+<style>
+  :root{
+    --bg:#06070d; --bg2:#0b0e1a; --panel:rgba(18,22,40,.82); --panel-border:rgba(120,140,255,.18);
+    --ink:#e8ecff; --ink-dim:#9aa3c7; --accent:#7c8cff; --accent2:#43e6c0; --danger:#ff6b8a;
+    --warn:#ffc857; --ghost:#43e6c0; --you:#ff8c5a; --radius:14px;
+    --mono:'Cascadia Code','JetBrains Mono',Consolas,monospace;
+    --sans:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 800px at 70% -10%,#141a3a 0%,var(--bg) 55%),var(--bg);
+    color:var(--ink); font-family:var(--sans); overflow:hidden;
+  }
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.7}
+  /* ---------- layout ---------- */
+  #app{position:relative;z-index:1;display:grid;height:100vh;
+    grid-template-rows:56px 1fr;grid-template-columns:300px 1fr 340px;
+    grid-template-areas:"head head head" "laws stage tutor";gap:10px;padding:10px}
+  header{grid-area:head;display:flex;align-items:center;gap:18px;padding:0 16px;
+    background:var(--panel);border:1px solid var(--panel-border);border-radius:var(--radius);backdrop-filter:blur(10px)}
+  .logo{font-weight:800;font-size:20px;letter-spacing:4px}
+  .logo b{color:var(--accent2)}
+  .tagline{color:var(--ink-dim);font-size:12px;font-style:italic}
+  nav{margin-left:auto;display:flex;gap:6px}
+  .tab{background:transparent;border:1px solid transparent;color:var(--ink-dim);padding:7px 14px;
+    border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;font-family:var(--sans)}
+  .tab:hover{color:var(--ink)}
+  .tab.active{background:rgba(124,140,255,.15);border-color:var(--panel-border);color:var(--ink)}
+  .panel{background:var(--panel);border:1px solid var(--panel-border);border-radius:var(--radius);
+    backdrop-filter:blur(10px);overflow:hidden;display:flex;flex-direction:column}
+  #laws{grid-area:laws}
+  #stage{grid-area:stage;position:relative}
+  #tutor{grid-area:tutor}
+  .panel h2{font-size:11px;letter-spacing:2.5px;color:var(--ink-dim);text-transform:uppercase;
+    padding:14px 16px 8px;flex:none}
+  .scroll{overflow-y:auto;flex:1;padding:0 14px 14px}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:rgba(124,140,255,.25);border-radius:4px}
+  /* ---------- belief cards ---------- */
+  .belief{display:block;width:100%;text-align:left;margin:6px 0;padding:11px 12px;border-radius:10px;cursor:pointer;
+    background:rgba(124,140,255,.07);border:1px solid rgba(124,140,255,.14);color:var(--ink);
+    font-family:var(--sans);font-size:13px;line-height:1.4;transition:all .15s}
+  .belief:hover{background:rgba(124,140,255,.16);transform:translateX(3px)}
+  .belief.sel{border-color:var(--you);background:rgba(255,140,90,.13)}
+  .belief small{display:block;color:var(--ink-dim);font-size:11px;margin-top:3px}
+  /* ---------- sliders ---------- */
+  .law{margin:14px 0 4px}
+  .law label{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-dim);margin-bottom:5px}
+  .law label output{font-family:var(--mono);color:var(--accent2);font-size:12px}
+  .law input[type=range]{width:100%;accent-color:var(--accent);height:4px;cursor:pointer}
+  .law .formula{font-family:var(--mono);font-size:11px;color:var(--accent);margin-top:2px;opacity:.85}
+  .law.tampered .formula{color:var(--you)}
+  .reset-btn{width:100%;margin-top:12px;padding:9px;border-radius:10px;border:1px solid var(--panel-border);
+    background:rgba(67,230,192,.1);color:var(--accent2);font-weight:700;cursor:pointer;font-family:var(--sans);font-size:13px}
+  .reset-btn:hover{background:rgba(67,230,192,.2)}
+  /* ---------- stage ---------- */
+  #cv{position:absolute;inset:0;width:100%;height:100%;border-radius:var(--radius)}
+  #hud{position:absolute;top:12px;left:14px;right:14px;display:flex;gap:10px;align-items:center;pointer-events:none}
+  .chip{pointer-events:auto;background:rgba(6,8,16,.75);border:1px solid var(--panel-border);border-radius:9px;
+    padding:6px 12px;font-size:12px;backdrop-filter:blur(8px)}
+  .chip b{font-family:var(--mono)}
+  .legend{display:flex;gap:14px;margin-left:auto}
+  .legend span{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-dim)}
+  .dot{width:10px;height:10px;border-radius:50%}
+  #controls{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;
+    background:rgba(6,8,16,.8);border:1px solid var(--panel-border);border-radius:12px;padding:8px 10px;backdrop-filter:blur(10px)}
+  .scen-btn{background:transparent;border:1px solid transparent;color:var(--ink-dim);border-radius:8px;
+    padding:7px 12px;cursor:pointer;font-size:12.5px;font-weight:600;font-family:var(--sans)}
+  .scen-btn.active{background:rgba(124,140,255,.18);color:var(--ink);border-color:var(--panel-border)}
+  .run-btn{background:linear-gradient(135deg,var(--accent),#5a6cf0);border:none;color:#fff;border-radius:9px;
+    padding:9px 22px;cursor:pointer;font-weight:800;font-size:13px;letter-spacing:.5px;font-family:var(--sans)}
+  .run-btn:hover{filter:brightness(1.15)}
+  .run-btn.stop{background:linear-gradient(135deg,#ff6b8a,#e0506f)}
+  #divwrap{position:absolute;top:52px;right:14px;width:170px;background:rgba(6,8,16,.8);
+    border:1px solid var(--panel-border);border-radius:11px;padding:9px 12px;backdrop-filter:blur(10px)}
+  #divwrap .lab{font-size:10px;letter-spacing:1.5px;color:var(--ink-dim);text-transform:uppercase}
+  #divbar{height:7px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}
+  #divfill{height:100%;width:0%;border-radius:4px;background:linear-gradient(90deg,var(--accent2),var(--warn),var(--danger));transition:width .2s}
+  #divnum{font-family:var(--mono);font-size:12px;margin-top:4px;color:var(--accent2)}
+  /* ---------- tutor ---------- */
+  #chat{flex:1;overflow-y:auto;padding:6px 14px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:92%;padding:10px 13px;border-radius:13px;font-size:13px;line-height:1.5;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+  .msg.echo{background:rgba(67,230,192,.1);border:1px solid rgba(67,230,192,.22);align-self:flex-start;border-bottom-left-radius:4px}
+  .msg.echo .who{color:var(--accent2)}
+  .msg.user{background:rgba(124,140,255,.14);border:1px solid rgba(124,140,255,.25);align-self:flex-end;border-bottom-right-radius:4px}
+  .msg .who{font-size:10px;letter-spacing:1.5px;font-weight:800;display:block;margin-bottom:4px;text-transform:uppercase;color:var(--accent)}
+  .msg .dx{display:inline-block;margin-top:7px;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:700;
+    background:rgba(255,140,90,.15);border:1px solid rgba(255,140,90,.4);color:var(--you);letter-spacing:.5px}
+  .choices{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .choices button{text-align:left;background:rgba(124,140,255,.1);border:1px solid var(--panel-border);color:var(--ink);
+    border-radius:8px;padding:8px 11px;cursor:pointer;font-size:12.5px;font-family:var(--sans)}
+  .choices button:hover{background:rgba(124,140,255,.22)}
+  #chatbar{flex:none;display:flex;gap:8px;padding:12px;border-top:1px solid var(--panel-border)}
+  #chatbar input{flex:1;background:rgba(255,255,255,.06);border:1px solid var(--panel-border);border-radius:9px;
+    padding:10px 12px;color:var(--ink);font-size:13px;font-family:var(--sans);outline:none}
+  #chatbar input:focus{border-color:var(--accent)}
+  #chatbar button{background:var(--accent);border:none;border-radius:9px;width:42px;cursor:pointer;color:#fff;font-size:16px}
+  .keyhint{font-size:10.5px;color:var(--ink-dim);padding:0 14px 10px;flex:none}
+  .keyhint a{color:var(--accent);cursor:pointer;text-decoration:underline}
+  /* ---------- modal ---------- */
+  .modal-bg{position:fixed;inset:0;background:rgba(3,4,9,.78);z-index:50;display:flex;align-items:center;
+    justify-content:center;backdrop-filter:blur(6px)}
+  .modal{background:var(--bg2);border:1px solid var(--panel-border);border-radius:18px;padding:28px;
+    max-width:520px;width:92%;max-height:86vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .modal h3{font-size:19px;margin-bottom:10px}
+  .modal p{color:var(--ink-dim);font-size:13.5px;line-height:1.6;margin-bottom:10px}
+  .modal .choices button{font-size:13.5px;padding:11px 14px}
+  .modal input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--panel-border);border-radius:9px;
+    padding:10px 12px;color:var(--ink);font-size:13px;margin:8px 0;font-family:var(--mono)}
+  .hidden{display:none!important}
+  /* ---------- anomaly / notebook ---------- */
+  .case-card{background:rgba(124,140,255,.07);border:1px solid var(--panel-border);border-radius:11px;
+    padding:13px;margin:8px 0;cursor:pointer}
+  .case-card:hover{background:rgba(124,140,255,.14)}
+  .case-card.solved{border-color:var(--accent2)}
+  .case-card .t{font-weight:700;font-size:13.5px}
+  .case-card .d{color:var(--ink-dim);font-size:12px;margin-top:4px;line-height:1.45}
+  .case-card .badge{float:right;font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(67,230,192,.15);
+    color:var(--accent2);border:1px solid rgba(67,230,192,.4)}
+  .nb-entry{border-left:3px solid var(--accent);padding:8px 12px;margin:10px 0;font-size:12.5px;line-height:1.55}
+  .nb-entry .when{color:var(--ink-dim);font-size:10.5px;font-family:var(--mono)}
+  .nb-entry .verdict{font-weight:700}
+  .nb-entry .verdict.hit{color:var(--accent2)}.nb-entry .verdict.miss{color:var(--you)}
+  .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:60;background:var(--bg2);
+    border:1px solid var(--accent2);color:var(--ink);border-radius:11px;padding:12px 20px;font-size:13.5px;
+    box-shadow:0 10px 40px rgba(0,0,0,.5);animation:pop .3s ease}
+  @media (max-width:1100px){
+    #app{grid-template-columns:260px 1fr;grid-template-rows:56px 1.6fr 240px;
+      grid-template-areas:"head head" "laws stage" "tutor tutor";}
+  }
+  @media (prefers-reduced-motion:reduce){.msg,.toast{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="app">
+  <header>
+    <div class="logo">AXI<b>O</b>M</div>
+    <div class="tagline">the universe that runs on your mistakes</div>
+    <nav>
+      <button class="tab active" data-mode="sandbox" onclick="setMode('sandbox')">⚗️ Sandbox</button>
+      <button class="tab" data-mode="anomaly" onclick="setMode('anomaly')">🛰️ Anomaly Files</button>
+      <button class="tab" data-mode="notebook" onclick="setMode('notebook')">📓 Lab Notebook</button>
+    </nav>
+  </header>
+
+  <!-- LAW FORGE -->
+  <section class="panel" id="laws">
+    <h2 id="laws-title">⚖️ The Law Forge</h2>
+    <div class="scroll" id="laws-body">
+      <div id="beliefs"></div>
+      <div id="sliders"></div>
+      <button class="reset-btn" onclick="resetLaws()">↺ Restore Newton's Universe</button>
+    </div>
+  </section>
+
+  <!-- STAGE -->
+  <section class="panel" id="stage">
+    <canvas id="cv"></canvas>
+    <div id="hud">
+      <div class="chip" id="scen-chip">🏗️ <b id="scen-name">Tower Drop</b></div>
+      <div class="chip" id="clock">t = <b>0.00</b> s</div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--you)"></span>YOUR universe</span>
+        <span><span class="dot" style="background:var(--ghost);opacity:.6"></span>reality (ghost)</span>
+      </div>
+    </div>
+    <div id="controls">
+      <button class="scen-btn active" data-s="0" onclick="setScenario(0)">🏗️ Tower Drop</button>
+      <button class="scen-btn" data-s="1" onclick="setScenario(1)">💣 Cannon</button>
+      <button class="scen-btn" data-s="2" onclick="setScenario(2)">🪐 Orbit</button>
+      <button class="run-btn" id="runbtn" onclick="toggleRun()">▶ RUN</button>
+    </div>
+    <div id="divwrap">
+      <div class="lab">Reality Divergence</div>
+      <div id="divbar"><div id="divfill"></div></div>
+      <div id="divnum">0.0 m drift</div>
+    </div>
+  </section>
+
+  <!-- TUTOR -->
+  <section class="panel" id="tutor">
+    <h2>👻 ECHO · the ghost of reality</h2>
+    <div id="chat"></div>
+    <div class="keyhint">ECHO runs fully offline. <a onclick="openSettings()">Connect Claude</a> for free-text reasoning analysis.</div>
+    <div id="chatbar">
+      <input id="chat-in" placeholder="Explain your thinking to ECHO…" onkeydown="if(event.key==='Enter')sendChat()">
+      <button onclick="sendChat()" aria-label="send">➤</button>
+    </div>
+  </section>
+</div>
+
+<!-- prediction modal -->
+<div class="modal-bg hidden" id="predict-bg">
+  <div class="modal">
+    <h3 id="p-title">🔮 Before you run it — commit to a prediction</h3>
+    <p id="p-q"></p>
+    <div class="choices" id="p-choices"></div>
+    <p style="margin-top:12px;font-size:11.5px">Scientists write the prediction down <i>first</i>. So do you — it goes in your Lab Notebook.</p>
+  </div>
+</div>
+
+<!-- settings modal -->
+<div class="modal-bg hidden" id="set-bg" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal">
+    <h3>🔌 Connect Claude (optional)</h3>
+    <p>AXIOM's misconception engine works 100% offline. Adding an Anthropic API key upgrades ECHO: it will read your <i>free-text explanations</i>, diagnose the physical intuition behind them, and answer Socratically. The key never leaves your browser (stored in localStorage, sent only to api.anthropic.com).</p>
+    <input id="api-key" type="password" placeholder="sk-ant-…">
+    <div class="choices">
+      <button onclick="saveKey()">Save key</button>
+      <button onclick="clearKey()">Remove key &amp; stay offline</button>
+    </div>
+  </div>
+</div>
+
+<!-- anomaly verdict modal -->
+<div class="modal-bg hidden" id="verdict-bg">
+  <div class="modal">
+    <h3 id="v-title">🛰️ File your diagnosis</h3>
+    <p id="v-brief"></p>
+    <div class="choices" id="v-choices"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+   AXIOM — The Universe That Runs On Your Mistakes
+   DSH Hacks V1 · AI x STEM Education
+   A misconception-driven physics sandbox. The student's wrong
+   beliefs are compiled into the laws of a simulated universe,
+   run side-by-side with reality, and an AI misconception engine
+   (offline rule-based + optional Claude deep mode) coaches
+   Socratically through the predict–observe–explain cycle.
+   ============================================================ */
+
+/* ---------- starfield ---------- */
+(function(){
+  const c=document.getElementById('stars'),x=c.getContext('2d');
+  function rs(){c.width=innerWidth;c.height=innerHeight;
+    x.clearRect(0,0,c.width,c.height);
+    for(let i=0;i<240;i++){x.globalAlpha=Math.random()*.7+.1;
+      x.fillStyle=Math.random()<.85?'#cdd6ff':'#7c8cff';
+      x.fillRect(Math.random()*c.width,Math.random()*c.height,Math.random()<.92?1:2,1);}
+    x.globalAlpha=1;}
+  rs();addEventListener('resize',rs);
+})();
+
+/* ============================================================
+   1. THE LAWS — every law is a parameter the student can bend.
+   Real values: massExp=0, impetus=0, gravExp=2, drag=0
+   ============================================================ */
+const REAL = {massExp:0, impetus:0, gravExp:2, drag:0};
+let LAW   = {...REAL};
+
+const SLIDERS=[
+ {k:'massExp', name:'Does mass change how fast things fall?', min:-1,max:1,step:0.05,
+  fmla:v=>`a = g · m^${v.toFixed(2)}`,
+  hint:v=>v>0.1?'heavier ⇒ falls faster':v<-0.1?'heavier ⇒ falls slower':'mass irrelevant (Galileo)'},
+ {k:'impetus', name:'Do moving objects “run out” of motion-force?', min:0,max:1,step:0.05,
+  fmla:v=>`impetus drain = ${(v*100).toFixed(0)}%`,
+  hint:v=>v>0.1?'motion is a fuel that depletes':'motion persists (Newton I)'},
+ {k:'gravExp', name:'How does gravity fade with distance?', min:1,max:3,step:0.05,
+  fmla:v=>`F = GMm / r^${v.toFixed(2)}`,
+  hint:v=>Math.abs(v-2)<0.08?'inverse-square (Newton)':'non-inverse-square!'},
+ {k:'drag', name:'How thick is the air?', min:0,max:1,step:0.05,
+  fmla:v=>`F_drag = ${v.toFixed(2)} · v`,
+  hint:v=>v<0.05?'vacuum':'air resistance on'},
+];
+
+const BELIEFS=[
+ {txt:'“Heavier objects fall faster.”', sub:'— Aristotle, ~350 BC (believed for 2,000 years)', set:{massExp:0.6}},
+ {txt:'“Twice the weight, twice the falling speed.”', sub:'— the strong Aristotelian claim', set:{massExp:1.0}},
+ {txt:'“A cannonball flies straight until its force runs out, then drops.”', sub:'— medieval impetus theory (Buridan, 1340s)', set:{impetus:0.85}},
+ {txt:'“Gravity gets MUCH stronger up close.”', sub:'— a common intuition about orbits', set:{gravExp:3.0}},
+ {txt:'“Gravity barely weakens with distance.”', sub:'— another common intuition', set:{gravExp:1.0}},
+];
+
+function buildLaws(){
+  const B=document.getElementById('beliefs');
+  B.innerHTML='<div style="font-size:11px;color:var(--ink-dim);margin:4px 0 6px">Pick a belief — AXIOM will make it <b style="color:var(--you)">true</b>:</div>';
+  BELIEFS.forEach((b,i)=>{
+    const el=document.createElement('button');el.className='belief';el.dataset.i=i;
+    el.innerHTML=b.txt+'<small>'+b.sub+'</small>';
+    el.onclick=()=>{resetLaws(true);Object.assign(LAW,b.set);syncSliders();
+      document.querySelectorAll('.belief').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
+      echoSay(`Done. Your universe now obeys: <i>${b.txt}</i><br>Run an experiment. Watch what reality's ghost does.`);
+      resetSim();};
+    B.appendChild(el);});
+  const S=document.getElementById('sliders');S.innerHTML='';
+  SLIDERS.forEach(s=>{
+    const d=document.createElement('div');d.className='law';d.id='law-'+s.k;
+    d.innerHTML=`<label>${s.name}<output id="out-${s.k}"></output></label>
+      <input type="range" id="sl-${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${LAW[s.k]}"
+        aria-label="${s.name}">
+      <div class="formula" id="f-${s.k}"></div>`;
+    S.appendChild(d);
+    d.querySelector('input').addEventListener('input',e=>{
+      LAW[s.k]=parseFloat(e.target.value);syncSliders();resetSim();
+      document.querySelectorAll('.belief').forEach(x=>x.classList.remove('sel'));});
+  });
+  syncSliders();
+}
+function syncSliders(){
+  SLIDERS.forEach(s=>{
+    const v=LAW[s.k];
+    document.getElementById('sl-'+s.k).value=v;
+    document.getElementById('out-'+s.k).textContent=s.hint(v);
+    document.getElementById('f-'+s.k).textContent=s.fmla(v);
+    document.getElementById('law-'+s.k).classList.toggle('tampered',Math.abs(v-REAL[s.k])>0.07);
+  });
+}
+function resetLaws(silent){
+  LAW={...REAL};syncSliders();resetSim();
+  document.querySelectorAll('.belief').forEach(x=>x.classList.remove('sel'));
+  if(!silent)echoSay('Newton restored. Both universes are now identical — the ghost and your world will move as one.');
+}
+
+/* ============================================================
+   2. THE PHYSICS — one integrator, two universes.
+   Each scenario builds bodies; step(bodies, laws) advances them.
+   ============================================================ */
+const G_SURF=9.81, PX=38; // px per metre (tower/cannon)
+function stepBody(b,L,dt,scen){
+  if(b.done)return;
+  let ax=0,ay=0;
+  if(scen.space){ /* orbital: central force toward star */
+    const dx=scen.cx-b.x, dy=scen.cy-b.y, r=Math.hypot(dx,dy);
+    const rr=Math.max(r,8);
+    /* normalized at start radius r0 so changing the exponent changes only the FALLOFF:
+       a(r) = GM/r0^2 * (r0/r)^beta  — reduces to GM/r^2 when beta = 2 */
+    const a=scen.GM/(scen.r0*scen.r0)*Math.pow(scen.r0/rr,L.gravExp);
+    ax=a*dx/rr; ay=a*dy/rr;
+  }else{ /* near-surface */
+    let g=G_SURF*Math.pow(b.m,L.massExp);
+    if(L.impetus>0){ /* impetus theory: while "motion-fuel" remains, gravity is suppressed and speed drains */
+      const f=Math.max(0,Math.min(1,b.fuel||0));
+      g*=(1-L.impetus*f);
+      b.vx*=(1-L.impetus*0.55*dt);
+      b.fuel=f-dt/Math.max(0.4,b.fuel0||1)* (Math.hypot(b.vx,b.vy)>0.5?1:0);
+    }
+    ay=g; // +y is DOWN in screen space for surface scenes
+    ax+= -L.drag*2.2*b.vx/Math.max(b.m,.2);
+    ay+= -L.drag*2.2*b.vy/Math.max(b.m,.2);
+  }
+  b.vx+=ax*dt; b.vy+=ay*dt; b.x+=b.vx*dt*( scen.space?1:PX); b.y+=b.vy*dt*(scen.space?1:PX);
+  if(!scen.space&&b.y>=scen.groundY){b.y=scen.groundY;b.done=true;b.tLand=sim.t;}
+  if(b.trail&&sim.frame%2===0){b.trail.push([b.x,b.y]);if(b.trail.length>700)b.trail.shift();}
+}
+
+/* ---------- scenarios ---------- */
+const SCEN=[
+ {name:'Tower Drop', icon:'🏗️',
+  brief:'Two spheres — 1 kg and 10 kg — released together from the tower.',
+  predictQ:'Two balls drop from the tower at the same instant: a 1 kg ball and a 10 kg ball. In REALITY (vacuum), which hits the ground first?',
+  predictOpts:['The heavy one, clearly','The light one','They land at the same instant'],
+  realAnswer:2,
+  build(w,h){const top=h*0.16,gy=h*0.82;
+    this.groundY=gy;this.space=false;
+    return [
+     {x:w*0.40,y:top,vx:0,vy:0,m:1, r:11,label:'1 kg'},
+     {x:w*0.60,y:top,vx:0,vy:0,m:10,r:17,label:'10 kg'}];},
+  done(bodies){return bodies.every(b=>b.done);},
+  verdict(you,real){
+    const dy=(you[1].tLand??99)-(you[0].tLand??99);
+    let s=`<b>Your universe:</b> the 10 kg ball landed ${Math.abs(dy)<0.02?'at the same time as':(dy<0?'<b>before</b>':'<b>after</b>')} the 1 kg ball${Math.abs(dy)>=0.02?` (Δt = ${Math.abs(dy).toFixed(2)} s)`:''}. `;
+    s+=`<b>Reality:</b> they landed together.`;return s;}
+ },
+ {name:'Cannon', icon:'💣',
+  brief:'A cannonball fired horizontally off a cliff.',
+  predictQ:'A cannonball is fired horizontally off a cliff. In REALITY, what shape is its path?',
+  predictOpts:['Straight out, then drops when its force runs out','A smooth curve that bends down from the very first instant','It rises a little first, then falls'],
+  realAnswer:1,
+  build(w,h){const gy=h*0.82;this.groundY=gy;this.space=false;
+    return [{x:w*0.10,y:h*0.30,vx:9.5,vy:0,m:3,r:12,label:'ball',fuel:1,fuel0:1.6,trail:[]}];},
+  done(b){return b.every(x=>x.done);},
+  verdict(you,real){
+    const ry=real[0],yy=you[0];
+    const dx=Math.abs((yy.x-ry.x))/PX;
+    return `<b>Your universe:</b> ball landed ${dx<0.3?'where reality says':`${dx.toFixed(1)} m away from reality's impact point`}. Look at the two trails — same launch, same cannon.`;}
+ },
+ {name:'Orbit', icon:'🪐',
+  brief:'A planet circling its star. Run it for a few “years.”',
+  predictQ:'A planet orbits a star. In REALITY, over many years its path…',
+  predictOpts:['Repeats the exact same closed ellipse forever','Slowly drifts into a rosette pattern','Spirals into the star eventually'],
+  realAnswer:0,
+  build(w,h){this.space=true;this.cx=w/2;this.cy=h/2;
+    const r=Math.min(w,h)*0.27;this.r0=r;
+    this.GM=3600*r; /* tuned so one orbit ≈ 9 s of demo time */
+    const v=Math.sqrt(this.GM/r)*0.92;
+    return [{x:this.cx+r,y:this.cy,vx:0,vy:v,m:1,r:8,label:'planet',trail:[]}];},
+  done(){return sim.t>22;},
+  verdict(you,real){
+    return `<b>Reality (ghost):</b> a closed, repeating ellipse — it retraces itself forever. <b>Your universe:</b> watch whether the orbit closes, precesses into a rosette, spirals in, or escapes. Only the inverse-<i>square</i> law (and one other exotic law) gives closed orbits — that's <i>Bertrand's theorem</i>.`;}
+ }
+];
+
+/* ---------- sim state ---------- */
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let sim={running:false,t:0,frame:0,scen:0,you:[],real:[],maxDiv:0,predicted:null,reported:false};
+function fitCanvas(){const r=cv.parentElement.getBoundingClientRect();cv.width=r.width;cv.height=r.height;}
+addEventListener('resize',()=>{fitCanvas();resetSim();if(shareFF)fastForward(shareFF);});
+
+function setScenario(i){
+  sim.scen=i;document.querySelectorAll('.scen-btn').forEach(b=>b.classList.toggle('active',+b.dataset.s===i));
+  document.getElementById('scen-name').textContent=SCEN[i].name;
+  document.getElementById('scen-chip').firstChild.textContent=SCEN[i].icon+' ';
+  resetSim();
+  echoSay(`<b>${SCEN[i].icon} ${SCEN[i].name}.</b> ${SCEN[i].brief}`);
+}
+function resetSim(){
+  sim.running=false;sim.t=0;sim.frame=0;sim.maxDiv=0;sim.reported=false;
+  const s=SCEN[sim.scen];
+  sim.you=s.build(cv.width,cv.height).map(b=>({...b,trail:b.trail?[]:null}));
+  sim.real=s.build(cv.width,cv.height).map(b=>({...b,trail:b.trail?[]:null}));
+  document.getElementById('runbtn').textContent='▶ RUN';
+  document.getElementById('runbtn').classList.remove('stop');
+  draw();
+}
+function toggleRun(){
+  if(sim.running){sim.running=false;document.getElementById('runbtn').textContent='▶ RUN';
+    document.getElementById('runbtn').classList.remove('stop');return;}
+  if(sim.t>0)resetSim();
+  /* predict-observe-explain: demand a prediction first (once per scenario per law-change) */
+  if(sim.predicted!==key()){askPrediction();return;}
+  startRun();
+}
+function key(){return sim.scen+'|'+JSON.stringify(LAW);}
+function startRun(){
+  sim.running=true;
+  document.getElementById('runbtn').textContent='■ STOP';
+  document.getElementById('runbtn').classList.add('stop');
+}
+/* ---------- prediction modal ---------- */
+function askPrediction(){
+  const s=SCEN[sim.scen],bg=document.getElementById('predict-bg');
+  document.getElementById('p-q').textContent=s.predictQ;
+  const ch=document.getElementById('p-choices');ch.innerHTML='';
+  s.predictOpts.forEach((o,i)=>{
+    const b=document.createElement('button');b.textContent=(i+1)+'. '+o;
+    b.onclick=()=>{if(bg.classList.contains('hidden'))return;
+      bg.classList.add('hidden');sim.predicted=key();sim.predChoice=i;
+      notebook.push({t:new Date(),scen:s.name,law:{...LAW},pred:o,predIdx:i,outcome:null});
+      saveNB();startRun();};
+    ch.appendChild(b);});
+  bg.classList.remove('hidden');
+}
+
+/* ---------- main loop lives in _frame below (anomaly mode swaps laws around it) ---------- */
+let last=performance.now();
+/* ---------- render ---------- */
+function draw(){
+  const w=cv.width,h=cv.height,s=SCEN[sim.scen];
+  ctx.clearRect(0,0,w,h);
+  /* backdrop */
+  const grd=ctx.createLinearGradient(0,0,0,h);
+  grd.addColorStop(0,'rgba(20,26,58,.55)');grd.addColorStop(1,'rgba(8,10,20,.65)');
+  ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
+  if(!s.space){
+    /* ground + tower */
+    ctx.fillStyle='rgba(124,140,255,.13)';ctx.fillRect(0,s.groundY+14,w,h);
+    ctx.strokeStyle='rgba(124,140,255,.5)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,s.groundY+14);ctx.lineTo(w,s.groundY+14);ctx.stroke();
+    if(sim.scen===0){ctx.fillStyle='rgba(154,163,199,.18)';ctx.fillRect(w*0.47,h*0.10,w*0.06,s.groundY-h*0.10+14);}
+    if(sim.scen===1){ctx.fillStyle='rgba(154,163,199,.18)';ctx.fillRect(0,h*0.30,w*0.10,s.groundY-h*0.30+14);
+      ctx.fillStyle='rgba(154,163,199,.5)';ctx.fillRect(w*0.10-26,h*0.30-10,30,12);}
+  }else{
+    /* star */
+    const pul=4+Math.sin(performance.now()/300)*1.5;
+    ctx.fillStyle='#ffc857';ctx.shadowColor='#ffc857';ctx.shadowBlur=30;
+    ctx.beginPath();ctx.arc(s.cx,s.cy,16+pul*0.3,0,7);ctx.fill();ctx.shadowBlur=0;
+  }
+  /* trails + bodies: ghost first */
+  drawSet(sim.real,true);drawSet(sim.you,false);
+}
+function drawSet(bodies,ghost){
+  const col=ghost?'67,230,192':'255,140,90';
+  bodies.forEach(b=>{
+    if(b.trail&&b.trail.length>1){
+      ctx.strokeStyle=`rgba(${col},${ghost?0.35:0.8})`;ctx.lineWidth=ghost?1.5:2.5;
+      ctx.setLineDash(ghost?[5,5]:[]);
+      ctx.beginPath();ctx.moveTo(b.trail[0][0],b.trail[0][1]);
+      b.trail.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();ctx.setLineDash([]);
+    }
+    ctx.fillStyle=`rgba(${col},${ghost?0.45:1})`;
+    if(!ghost){ctx.shadowColor=`rgb(${col})`;ctx.shadowBlur=14;}
+    ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.shadowBlur=0;
+    if(!ghost&&b.label){ctx.fillStyle='rgba(232,236,255,.85)';ctx.font='11px '+getComputedStyle(document.body).getPropertyValue('--mono');
+      ctx.textAlign='center';ctx.fillText(b.label,b.x,b.y-b.r-7);}
+  });
+}
+
+/* ============================================================
+   3. ECHO — the misconception engine (offline AI layer)
+   Maps the student's position in "law space" to documented
+   misconceptions from physics-education research, tracks the
+   predict-observe-explain cycle, and speaks ONLY in questions
+   and evidence — never lectures the answer first.
+   ============================================================ */
+const MISCONCEPTIONS=[
+ {id:'aristotle', test:L=>L.massExp>0.12,
+  name:'Aristotelian gravity',
+  company:'Aristotle taught this in ~350 BC and it survived 2,000 years — until Galileo.',
+  socratic:[
+   'In your universe heavy things fall faster. Now glue the 1 kg ball to the 10 kg ball. The light one should "hold back" the heavy one… but together they weigh 11 kg, so the pair should fall <i>faster</i> than either. Both at once? How?',
+   'If mass mattered, a 10 kg ball should hit visibly earlier. By how many seconds did it win in YOUR universe — and what did the ghost do?',
+   'Crumple a sheet of paper. It falls faster than a flat one — same mass. So what was actually slowing the flat sheet, if not lightness?'],
+  reality:'Drop both in the Tower with your law ON, then turn air (drag) up with mass equal — see which effect actually separates them.'},
+ {id:'antiaristotle', test:L=>L.massExp<-0.12,
+  name:'Inverted mass-dependence',
+  company:'Rarer — but the same experiment that killed Aristotle kills this twin.',
+  socratic:['Your light ball won the race. Reality\'s ghost disagrees. What experiment with two taped-together balls would your law predict — and does that prediction even stay consistent?'],
+  reality:'Galileo\'s thought experiment works on this law too — try the glue test.'},
+ {id:'impetus', test:L=>L.impetus>0.12,
+  name:'Impetus theory',
+  company:'Jean Buridan formalized this in the 1340s; most people still draw cannonball paths this way. It\'s the single most common physics misconception ever measured.',
+  socratic:[
+   'In your universe the ball flew straight while its "force" lasted, then dropped. Look at the ghost: it started falling <i>immediately</i>. If gravity never takes a break, what could possibly delay the curve?',
+   'What is pushing your ball forward after it leaves the cannon? Name the pusher. If you can\'t — does it need one?',
+   'Astronauts throw a wrench in space and it never slows. What "runs out" in your universe that doesn\'t run out in theirs?'],
+  reality:'Watch the ghost\'s vertical speed: it grows from the very first frame. There is no grace period.'},
+ {id:'strongrav', test:L=>L.gravExp>2.15,
+  name:'Super-inverse-square gravity',
+  company:'Even Newton checked this case — he proved orbits like yours can\'t persist.',
+  socratic:[
+   'Your planet\'s orbit never closes — it plunges in close, whips around, and never retraces itself. The ghost\'s ellipse closes perfectly every year. What must be exactly true about how gravity fades for an orbit to repeat forever?',
+   'In your universe, would a solar system survive long enough for anyone to evolve and ask this question?'],
+  reality:'Bertrand\'s theorem (1873): only F∝1/r² and F∝r give closed orbits. Your universe has no calendars.'},
+ {id:'weakgrav', test:L=>L.gravExp<1.85,
+  name:'Sub-inverse-square gravity',
+  company:'This is roughly how gravity would work if space were 2-dimensional.',
+  socratic:[
+   'Your orbit precesses into a rosette — it never closes. Mercury actually does this by a tiny amount! What did explaining <i>that</i> anomaly require? (Hint: 1915.)',
+   'If gravity barely weakened with distance, what would the night sky\'s most distant stars do to us?'],
+  reality:'Real gravity falls as 1/r² because flux spreads over a sphere\'s surface, 4πr². Geometry, not decree.'},
+ {id:'newton', test:L=>Object.keys(REAL).every(k=>Math.abs(L[k]-REAL[k])<=0.07),
+  name:null}
+];
+function diagnose(){return MISCONCEPTIONS.find(m=>m.test(LAW));}
+
+const chat=document.getElementById('chat');
+function echoSay(html,dx){
+  const d=document.createElement('div');d.className='msg echo';
+  d.innerHTML='<span class="who">👻 ECHO</span>'+html+(dx?`<br><span class="dx">⚠ diagnosis: ${dx}</span>`:'');
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+}
+function userSay(t){const d=document.createElement('div');d.className='msg user';
+  d.innerHTML='<span class="who">You</span>'+esc(t);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function esc(s){return s.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+
+/* post-run debrief: outcome vs prediction vs reality */
+function debrief(){
+  /* in Anomaly mode never run diagnosis — naming the misconception would leak the case answer */
+  const s=SCEN[sim.scen],m=(mode==='anomaly'&&activeCase!=null)?null:diagnose();
+  let html=s.verdict(sim.you,sim.real);
+  /* grade the prediction against REALITY */
+  const nb=notebook[notebook.length-1];
+  if(nb&&nb.outcome===null){
+    const hit=sim.predChoice===s.realAnswer;
+    nb.outcome=hit?'hit':'miss';saveNB();
+    html+=hit
+      ?'<br><br>✅ Your prediction matched <b>reality</b>.'
+      :'<br><br>❌ Your prediction matched <b>your universe</b> — not reality. That\'s not failure; that\'s <i>data about your own head</i>. It\'s in your notebook.';
+  }
+  if(m&&m.name){
+    const q=m.socratic[Math.floor(Math.random()*m.socratic.length)];
+    html+=`<br><br>${q}<br><small style="color:var(--ink-dim)">${m.company}</small>`;
+    echoSay(html,m.name);
+  }else{
+    echoSay(html+(Math.abs(sim.maxDiv)<2?'<br><br>Perfect overlap — you and reality agree. Want to break something on purpose? Pick a belief card.':''));
+  }
+  if(mode==='anomaly'&&activeCase!=null)setTimeout(()=>echoSay('Run more experiments, or <b>file your diagnosis</b> when ready.<div class="choices"><button onclick="openVerdict()">🗂️ File diagnosis</button></div>'),600);
+}
+
+/* ---------- free-text chat: offline heuristics, or Claude if key present ---------- */
+async function sendChat(){
+  const inp=document.getElementById('chat-in'),t=inp.value.trim();if(!t)return;
+  inp.value='';userSay(t);
+  const key=localStorage.getItem('axiom-key');
+  if(key){await askClaude(t,key);return;}
+  /* offline: keyword-route to socratic content */
+  const low=t.toLowerCase(),m=diagnose();
+  let r;
+  if(/why|how come|explain/.test(low)&&m&&m.name)
+    r=m.socratic[Math.floor(Math.random()*m.socratic.length)]+'<br><small>(I answer questions with better questions. Occupational hazard of being Socratic.)</small>';
+  else if(/answer|tell me|give up/.test(low)&&m&&m.name)
+    r='Reality\'s hint, not the answer: <i>'+m.reality+'</i>';
+  else if(/hint/.test(low))
+    r=m&&m.name?('Try this: '+m.reality):'Nothing is broken right now. Bend a law first.';
+  else if(/hello|hi |hey/.test(low))
+    r='I\'m ECHO — the ghost of how things really move. Bend a law, make a prediction, run it. I\'ll be the dashed teal line you can\'t argue with.';
+  else r='Interesting. Commit to it: which scenario would <b>prove</b> that, and what exactly do you predict will happen? Run it — the ghost keeps us both honest.<br><small>💡 Connect Claude (link below) and I can actually analyze your reasoning in depth.</small>';
+  setTimeout(()=>echoSay(r),350);
+}
+/* ---------- optional Claude deep mode ---------- */
+async function askClaude(text,key){
+  const m=diagnose();
+  const d=document.createElement('div');d.className='msg echo';d.innerHTML='<span class="who">👻 ECHO·Claude</span><i>thinking…</i>';
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'content-type':'application/json','x-api-key':key,
+        'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:400,
+        system:`You are ECHO, the Socratic tutor inside AXIOM, a physics sandbox where students' misconceptions are compiled into the laws of a simulated universe and run beside reality. Current scenario: ${SCEN[sim.scen].name}. Student's current laws: ${JSON.stringify(LAW)} (reality: ${JSON.stringify(REAL)}). Detected misconception: ${m&&m.name?m.name:'none'}. Max reality divergence this run: ${sim.maxDiv.toFixed(0)}px. RULES: Never state the right answer outright. Diagnose the physical intuition in the student's words, name it if it matches a historical misconception, and respond with ONE pointed Socratic question plus at most 2 sentences of context. Be warm, brief (<80 words), no markdown headers.`,
+        messages:[{role:'user',content:text}]})});
+    const j=await res.json();
+    d.innerHTML='<span class="who">👻 ECHO·Claude</span>'+esc(j.content?.[0]?.text||('API error: '+(j.error?.message||'unknown')));
+  }catch(e){d.innerHTML='<span class="who">👻 ECHO·Claude</span>Connection failed ('+esc(e.message)+'). Falling back to offline mode.';}
+  chat.scrollTop=chat.scrollHeight;
+}
+function openSettings(){document.getElementById('set-bg').classList.remove('hidden');
+  document.getElementById('api-key').value=localStorage.getItem('axiom-key')||'';}
+function saveKey(){const v=document.getElementById('api-key').value.trim();
+  if(v)localStorage.setItem('axiom-key',v);document.getElementById('set-bg').classList.add('hidden');
+  echoSay(v?'Claude connected. Now <i>explain things to me</i> in your own words — I\'ll read the physics behind them.':'Staying offline.');}
+function clearKey(){localStorage.removeItem('axiom-key');document.getElementById('set-bg').classList.add('hidden');
+  echoSay('Key removed. Fully offline again.');}
+
+/* ============================================================
+   4. ANOMALY FILES — inverse mode: the universe is secretly
+   broken; the student must experiment and diagnose the law.
+   ============================================================ */
+const CASES=[
+ {t:'📁 Case 01 — The Pisa Incident',brief:'A renovation crew at the leaning tower reports dropped tools landing "wrong." Investigate the drop scenario and identify the corrupted law.',
+  law:{massExp:0.7,impetus:0,gravExp:2,drag:0},answer:'massExp',scen:0},
+ {t:'📁 Case 02 — Cartoon Canyon',brief:'A probe launched horizontally is hanging in the air longer than physics allows, then plummeting. Something medieval is going on.',
+  law:{massExp:0,impetus:0.8,gravExp:2,drag:0},answer:'impetus',scen:1},
+ {t:'📁 Case 03 — The Restless Planet',brief:'Observatory telemetry: exoplanet K2-A\'s orbit never repeats — it traces a slow rosette. Diagnose its star\'s gravity.',
+  law:{massExp:0,impetus:0,gravExp:1.4,drag:0},answer:'gravExp',scen:2},
+ {t:'📁 Case 04 — The Plunging Planet',brief:'Same observatory, different star: each year the planet dives terrifyingly close to its sun, whips around, and never repeats a path. Name the broken law.',
+  law:{massExp:0,impetus:0,gravExp:2.7,drag:0},answer:'gravExp',scen:2},
+ {t:'📁 Case 05 — Thick Air Thursday',brief:'Everything in town is falling sluggishly today, heavy and light alike, drifting like confetti. What changed overnight?',
+  law:{massExp:0,impetus:0,gravExp:2,drag:0.8},answer:'drag',scen:0},
+];
+const LAWNAMES={massExp:'Mass affects fall speed (Aristotle\'s law)',impetus:'Motion-force runs out (impetus law)',gravExp:'Gravity\'s distance law (≠ inverse-square)',drag:'The air got thick (drag)'};
+let activeCase=null, hiddenLaw=null, solved=JSON.parse(localStorage.getItem('axiom-solved')||'[]');
+
+function renderCases(){
+  const B=document.getElementById('laws-body');
+  B.innerHTML='<div style="font-size:12px;color:var(--ink-dim);line-height:1.5;margin:4px 0 10px">In these universes <b>a law is secretly broken</b> — the Law Forge is sealed. Run experiments, compare against the ghost, then file a diagnosis. This is what scientists actually do.</div>';
+  CASES.forEach((c,i)=>{
+    const d=document.createElement('div');d.className='case-card'+(solved.includes(i)?' solved':'');
+    d.innerHTML=(solved.includes(i)?'<span class="badge">SOLVED</span>':'')+`<div class="t">${c.t}</div><div class="d">${c.brief}</div>`;
+    d.onclick=()=>startCase(i);B.appendChild(d);});
+}
+function startCase(i){
+  activeCase=i;hiddenLaw={...CASES[i].law};
+  setScenario(CASES[i].scen);
+  echoSay(`<b>${CASES[i].t}</b><br>${CASES[i].brief}<br><br>The Law Forge is sealed — you can only <i>observe</i>. Predict, run, compare with the ghost. File your diagnosis when confident.<div class="choices"><button onclick="openVerdict()">🗂️ File diagnosis</button></div>`);
+}
+function openVerdict(){
+  if(activeCase==null)return;
+  const bg=document.getElementById('verdict-bg');
+  document.getElementById('v-brief').textContent='Which law of this universe is corrupted?';
+  const ch=document.getElementById('v-choices');ch.innerHTML='';
+  Object.entries(LAWNAMES).forEach(([k,name])=>{
+    const b=document.createElement('button');b.textContent=name;
+    b.onclick=()=>{bg.classList.add('hidden');judgeVerdict(k);};
+    ch.appendChild(b);});
+  bg.classList.remove('hidden');
+}
+function judgeVerdict(k){
+  const c=CASES[activeCase],hit=k===c.answer;
+  notebook.push({t:new Date(),scen:c.t,law:{...hiddenLaw},pred:'Diagnosis: '+LAWNAMES[k],outcome:hit?'hit':'miss'});saveNB();
+  if(hit){
+    if(!solved.includes(activeCase)){solved.push(activeCase);localStorage.setItem('axiom-solved',JSON.stringify(solved));}
+    toast('🏅 Case closed! '+c.t.replace('📁 ',''));
+    echoSay(`✅ <b>Correct.</b> The corrupted law was <i>${LAWNAMES[c.answer]}</i> (true value: <code>${c.answer} = ${c.law[c.answer]}</code>). You just did real science: anomaly → hypothesis → experiment → diagnosis. That exact loop found Neptune and broke Newton at Mercury.${solved.length===CASES.length?'<br><br>🎖️ <b>ALL CASES CLOSED.</b> You\'ve out-diagnosed most first-year physics students.':''}`);
+    activeCase=null;hiddenLaw=null;renderCases();
+  }else{
+    echoSay(`❌ Filed and rejected — the universe disagrees. Don\'t guess; <i>design</i> an experiment that separates your suspect from the others. (e.g. mass effects show in the Tower; distance laws only show in Orbit.)`);
+  }
+}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),3500);}
+
+/* ============================================================
+   5. LAB NOTEBOOK — auto-kept record of predictions vs reality
+   ============================================================ */
+let notebook=JSON.parse(localStorage.getItem('axiom-nb')||'[]').map(e=>({...e,t:new Date(e.t)}));
+function saveNB(){localStorage.setItem('axiom-nb',JSON.stringify(notebook));}
+function renderNotebook(){
+  const B=document.getElementById('laws-body');
+  const hits=notebook.filter(e=>e.outcome==='hit').length;
+  B.innerHTML=`<div style="font-size:12px;color:var(--ink-dim);margin:4px 0 10px;line-height:1.5">Every prediction you committed to, graded against <b>reality</b> — not against your universe. ${notebook.length?`Score: <b style="color:var(--accent2)">${hits}/${notebook.length}</b> matched reality.`:'Empty so far — go predict something.'}</div>`;
+  [...notebook].reverse().forEach(e=>{
+    const d=document.createElement('div');d.className='nb-entry';
+    d.innerHTML=`<div class="when">${e.t.toLocaleString()}</div><b>${e.scen}</b> — “${e.pred}”
+      <div class="verdict ${e.outcome==='hit'?'hit':'miss'}">${e.outcome==='hit'?'✔ matched reality':e.outcome==='miss'?'✘ matched your universe instead':'… not yet run'}</div>`;
+    B.appendChild(d);});
+  if(notebook.length){const b=document.createElement('button');b.className='reset-btn';b.textContent='🗑 Clear notebook';
+    b.onclick=()=>{notebook=[];saveNB();renderNotebook();};B.appendChild(b);}
+}
+
+/* ============================================================
+   6. MODES + BOOT
+   ============================================================ */
+let mode='sandbox';
+function setMode(m){
+  mode=m;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.mode===m));
+  const title=document.getElementById('laws-title');
+  if(m==='sandbox'){title.textContent='⚖️ The Law Forge';activeCase=null;hiddenLaw=null;
+    document.getElementById('laws-body').innerHTML='<div id="beliefs"></div><div id="sliders"></div><button class="reset-btn" onclick="resetLaws()">↺ Restore Newton\'s Universe</button>';
+    buildLaws();resetSim();}
+  if(m==='anomaly'){title.textContent='🛰️ Anomaly Files';renderCases();}
+  if(m==='notebook'){title.textContent='📓 Lab Notebook';renderNotebook();}
+}
+/* in Anomaly mode "your" universe secretly runs on hiddenLaw, not the Forge */
+function patchedLoop(now){
+  let saved=null;
+  if(mode==='anomaly'&&hiddenLaw){saved={...LAW};Object.assign(LAW,hiddenLaw);}
+  _frame(now);
+  if(saved)Object.assign(LAW,saved);
+  requestAnimationFrame(patchedLoop);
+}
+function _frame(now){
+  const dt=Math.min((now-last)/1000,0.033);last=now;
+  if(sim.running){
+    const s=SCEN[sim.scen];
+    const sub=4,h=dt*(s.space?2.2:1)/sub;
+    for(let k=0;k<sub;k++){
+      sim.you.forEach(b=>stepBody(b,LAW,h,s));
+      sim.real.forEach(b=>stepBody(b,REAL,h,s));
+    }
+    sim.t+=dt;sim.frame++;
+    let d=0;for(let i=0;i<sim.you.length;i++)d+=Math.hypot(sim.you[i].x-sim.real[i].x,sim.you[i].y-sim.real[i].y);
+    d/=sim.you.length;sim.maxDiv=Math.max(sim.maxDiv,d);
+    const m2=d/(s.space?60:PX);
+    document.getElementById('divfill').style.width=Math.min(100,m2*22)+'%';
+    document.getElementById('divnum').textContent=m2.toFixed(1)+' m drift';
+    document.getElementById('clock').innerHTML='t = <b>'+sim.t.toFixed(2)+'</b> s';
+    if(s.done(sim.you)&&s.done(sim.real)&&!sim.reported){sim.reported=true;sim.running=false;
+      document.getElementById('runbtn').textContent='↺ AGAIN';document.getElementById('runbtn').classList.remove('stop');
+      debrief();}
+  }
+  draw();
+}
+
+/* keyboard access */
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key===' '){e.preventDefault();toggleRun();}
+  if(e.key==='r'||e.key==='R')resetSim();
+  if(e.key>='1'&&e.key<='3')setScenario(+e.key-1);
+});
+
+/* deterministic fast-forward for shared snapshots (&ff=seconds); survives resize resets */
+let shareFF=null;
+function fastForward(T){
+  const s=SCEN[sim.scen],h=0.004;
+  sim.predicted=key();
+  for(let i=0;i<Math.round(T/h);i++){sim.frame++;
+    sim.you.forEach(b=>stepBody(b,LAW,h*(s.space?2.2:1),s));
+    sim.real.forEach(b=>stepBody(b,REAL,h*(s.space?2.2:1),s));
+    sim.t+=h;}
+  let d=0;for(let i=0;i<sim.you.length;i++)d+=Math.hypot(sim.you[i].x-sim.real[i].x,sim.you[i].y-sim.real[i].y);
+  d/=sim.you.length;const m=d/(s.space?60:PX);
+  document.getElementById('divfill').style.width=Math.min(100,m*22)+'%';
+  document.getElementById('divnum').textContent=m.toFixed(1)+' m drift';
+  document.getElementById('clock').innerHTML='t = <b>'+sim.t.toFixed(2)+'</b> s';
+  draw();
+}
+fitCanvas();buildLaws();resetSim();
+/* shareable universes: ?scen=1&impetus=0.85&run=1 presets a broken universe */
+(function(){
+  const qp=new URLSearchParams(location.search);
+  if(!qp.has('scen'))return;
+  setScenario(Math.min(2,Math.max(0,+qp.get('scen')||0)));
+  ['massExp','impetus','gravExp','drag'].forEach(k=>{if(qp.has(k))LAW[k]=parseFloat(qp.get(k))});
+  syncSliders();resetSim();
+  if(qp.has('ff'))shareFF=Math.min(30,parseFloat(qp.get('ff'))||3);
+  if(shareFF)fastForward(shareFF);
+  if(qp.has('run')){sim.predicted=key();startRun();}
+})();
+requestAnimationFrame(patchedLoop);
+echoSay(`Welcome to <b>AXIOM</b>. Out there, you can be wrong about physics quietly. In here, your wrong ideas become <b>law</b> — and then they have to survive contact with my dashed teal ghost, which always moves the way reality does.<br><br>Start easy: click <i>“Heavier objects fall faster”</i> on the left, then hit <b>▶ RUN</b>.`);
+</script>
+</body>
+</html>
